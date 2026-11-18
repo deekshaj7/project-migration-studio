@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AddRouteImport } from './routes/add'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as PoIdRouteImport } from './routes/po.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PoIdRoute = PoIdRouteImport.update({
   id: '/po/$id',
   path: '/po/$id',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/add': typeof AddRoute
   '/search': typeof SearchRoute
+  '/status': typeof StatusRoute
   '/po/$id': typeof PoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/add': typeof AddRoute
   '/search': typeof SearchRoute
+  '/status': typeof StatusRoute
   '/po/$id': typeof PoIdRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/add': typeof AddRoute
   '/search': typeof SearchRoute
+  '/status': typeof StatusRoute
   '/po/$id': typeof PoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/add' | '/search' | '/po/$id'
+  fullPaths: '/' | '/add' | '/search' | '/status' | '/po/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/add' | '/search' | '/po/$id'
-  id: '__root__' | '/' | '/add' | '/search' | '/po/$id'
+  to: '/' | '/add' | '/search' | '/status' | '/po/$id'
+  id: '__root__' | '/' | '/add' | '/search' | '/status' | '/po/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AddRoute: typeof AddRoute
   SearchRoute: typeof SearchRoute
+  StatusRoute: typeof StatusRoute
   PoIdRoute: typeof PoIdRoute
 }
 
@@ -92,6 +102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/po/$id': {
       id: '/po/$id'
       path: '/po/$id'
@@ -106,6 +123,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AddRoute: AddRoute,
   SearchRoute: SearchRoute,
+  StatusRoute: StatusRoute,
   PoIdRoute: PoIdRoute,
 }
 export const routeTree = rootRouteImport

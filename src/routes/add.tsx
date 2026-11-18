@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Loader2, Upload } from "lucide-react";
 import { extractPoFromPdf, type ExtractedPO } from "@/lib/extract.functions";
-import { uploadPeople } from "@/lib/upload-people";
+import { manualDetailErrors, uploadPeople } from "@/lib/upload-people";
 import { Button } from "@/components/ui/button";
 import { PdfPreview } from "@/components/pdf-preview";
 import { findPurchaseOrderByNumber, saveExtractedPurchaseOrder, type DraftLineItem, type DraftPO } from "@/lib/po";
@@ -42,6 +42,7 @@ function UploadPO() {
   const extract = useServerFn(extractPoFromPdf);
 
   const [file, setFile] = useState<File | null>(null);
+  const [projectCode, setProjectCode] = useState("");
   const [requester, setRequester] = useState("");
   const [onBehalfOf, setOnBehalfOf] = useState("");
   const [step, setStep] = useState<"select" | "extracting" | "review">("select");
@@ -54,6 +55,7 @@ function UploadPO() {
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string | undefined> & Partial<Record<keyof DraftPO, string>>>({});
   const [saving, setSaving] = useState(false);
+  const [fixable, setFixable] = useState<{ po_number: boolean; supplier_name: boolean }>({ po_number: false, supplier_name: false });
   const [duplicate, setDuplicate] = useState<{ id: string; po_number: string; supplier_name: string } | null>(null);
 
   useEffect(() => {
@@ -85,7 +87,7 @@ function UploadPO() {
   function applyExtraction(x: ExtractedPO) {
     setPo({
       po_number: str(x.po_number), po_date: str(x.po_date), supplier_name: str(x.supplier_name),
-      project_code: str(x.project_code), ...uploadPeople(x, { requester, onBehalfOf }),
+      project_code: "", raised_by: "", on_behalf_of: "", uploaded_by: "",
       total_price: str(x.grand_total), notes: "", currency: str(x.currency), supplier_details: str(x.supplier_details),
     });
     setItems(x.line_items.length ? x.line_items.map((i) => ({
@@ -93,15 +95,16 @@ function UploadPO() {
       quantity: str(i.quantity), unit_price: str(i.unit_price), total_price: str(i.total_price),
     })) : []);
     setUncertain(new Set(x.uncertain_fields));
+    setFixable({ po_number: !x.po_number?.trim(), supplier_name: !x.supplier_name?.trim() });
     setAiNote(!x.document_readable ? `This may not be a readable purchase order. ${x.notes ?? ""}` : x.notes);
   }
 
   async function onSave() {
     if (!po || !file || saving) return;
-    const errs: Record<string, string> & Partial<Record<keyof DraftPO, string>> = {};
+    const people = uploadPeople({ projectCode, requester, onBehalfOf });
+    const errs: Record<string, string> & Partial<Record<keyof DraftPO, string>> = { ...manualDetailErrors({ projectCode, requester }) };
     if (!po.po_number.trim()) errs.po_number = "PO Number is required";
     if (!po.supplier_name.trim()) errs.supplier_name = "Supplier name is required";
-    if (!po.project_code.trim()) errs.project_code = "Project Code was not found in the PDF";
     if (po.po_date && !/^\d{4}-\d{2}-\d{2}$/.test(po.po_date)) errs.po_date = "Use a valid date";
     const badNum = (v: string) => v.trim() !== "" && (isNaN(Number(v)) || Number(v) < 0);
     if (badNum(po.total_price)) errs.total_price = "Enter a valid number";
@@ -109,7 +112,7 @@ function UploadPO() {
       if (badNum(it[k])) errs[`line_items.${i}.${k}`] = "Invalid number";
     }));
     setErrors(errs);
-    if (Object.keys(errs).length) { toast.error("The PDF is missing required details and cannot be saved"); return; }
+    if (Object.keys(errs).length) { toast.error("Please fill the required details marked in red before saving"); return; }
     setSaving(true);
     try {
       const existing = await findPurchaseOrderByNumber(po.po_number);
@@ -122,7 +125,7 @@ function UploadPO() {
       setDuplicate(null);
       const cleanItems = items.filter((i) => Object.values(i).some((v) => v.trim()));
       await saveExtractedPurchaseOrder(
-        { ...po, po_number: po.po_number.trim(), supplier_name: po.supplier_name.trim(), project_code: po.project_code.trim(), uploaded_by: po.uploaded_by.trim(), review_fields: [...uncertain] },
+        { ...po, ...people, po_number: po.po_number.trim(), supplier_name: po.supplier_name.trim(), review_fields: [...uncertain] },
         cleanItems, file,
       );
       await qc.invalidateQueries({ queryKey: ["pos"] });
@@ -149,7 +152,12 @@ function UploadPO() {
             </label>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-heading" htmlFor="requester">PO requester</label>
+            <label className="mb-1 block text-sm font-medium text-heading" htmlFor="project-code">Project / WBS Code *</label>
+            <input id="project-code" className="field" value={projectCode} maxLength={100} disabled={step === "extracting"}
+              onChange={(e) => setProjectCode(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-heading" htmlFor="requester">PO requester (raised by) *</label>
             <input id="requester" className="field" value={requester} maxLength={120} disabled={step === "extracting"}
               onChange={(e) => setRequester(e.target.value)} />
           </div>
@@ -199,21 +207,36 @@ function UploadPO() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6">
+          <section className="manual-panel">
+            <h2 className="text-lg font-semibold text-heading">Your details</h2>
+            <p className="mb-4 text-sm text-muted-foreground">Typed by you — not read from the PDF.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <F label="Project / WBS Code *" error={errors.project_code}>
+                <input id="review-project-code" aria-label="Project / WBS Code" className="field" maxLength={100} value={projectCode} onChange={(e) => setProjectCode(e.target.value)} />
+              </F>
+              <F label="PO requester (raised by) *" error={errors.raised_by}>
+                <input id="review-requester" aria-label="PO requester (raised by)" className="field" maxLength={120} value={requester} onChange={(e) => setRequester(e.target.value)} />
+              </F>
+              <div className="sm:col-span-2">
+                <F label="Requesting on behalf of">
+                  <input id="review-on-behalf-of" aria-label="Requesting on behalf of" className="field" maxLength={120} value={onBehalfOf} onChange={(e) => setOnBehalfOf(e.target.value)} />
+                </F>
+              </div>
+            </div>
+          </section>
+
           <section className="card-panel">
             <h2 className="mb-4 text-lg font-semibold text-heading">Purchase Order</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <F label="PO Number *" flag={flag("po_number", po.po_number)} error={errors.po_number}><input className="field" value={po.po_number} readOnly /></F>
+              <F label="PO Number *" flag={flag("po_number", po.po_number)} error={errors.po_number}><input aria-label="PO Number" className="field" value={po.po_number} readOnly={!fixable.po_number} maxLength={100} onChange={(e) => setPo({ ...po, po_number: e.target.value })} /></F>
               <F label="PO Date" flag={flag("po_date", po.po_date)} error={errors.po_date}><input type="date" className="field" value={po.po_date} readOnly /></F>
-              <F label="Supplier / Vendor *" flag={flag("supplier_name", po.supplier_name)} error={errors.supplier_name}><input className="field" value={po.supplier_name} readOnly /></F>
-              <F label="Project / WBS Code *" flag={flag("project_code", po.project_code)} error={errors.project_code}><input className="field" value={po.project_code} readOnly /></F>
-              <F label="PO requester" flag={flag("raised_by", po.raised_by)}><input aria-label="PO requester" className="field" value={po.raised_by} readOnly /></F>
-              <F label="Requesting on behalf of" flag={flag("on_behalf_of", po.on_behalf_of)}><input aria-label="Requesting on behalf of" className="field" value={po.on_behalf_of} readOnly /></F>
+              <F label="Supplier / Vendor *" flag={flag("supplier_name", po.supplier_name)} error={errors.supplier_name}><input aria-label="Supplier / Vendor" className="field" value={po.supplier_name} readOnly={!fixable.supplier_name} maxLength={200} onChange={(e) => setPo({ ...po, supplier_name: e.target.value })} /></F>
               <F label="PO Total" flag={flag("grand_total", po.total_price)} error={errors.total_price}><input inputMode="decimal" className="field" value={po.total_price} readOnly /></F>
               <F label="Currency" flag={flag("currency", po.currency)}><input className="field" value={po.currency} readOnly /></F>
               <div className="sm:col-span-2">
                 <F label="Supplier Details" flag={flag("supplier_details", po.supplier_details)}><textarea className="field min-h-16" value={po.supplier_details} readOnly /></F>
               </div>
-              <F label="Notes"><input className="field" value={po.notes} readOnly /></F>
+              <F label="Notes"><input aria-label="Notes" className="field" maxLength={1000} value={po.notes} onChange={(e) => setPo({ ...po, notes: e.target.value })} /></F>
             </div>
           </section>
 

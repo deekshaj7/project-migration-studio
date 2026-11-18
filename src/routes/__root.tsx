@@ -121,6 +121,7 @@ function RootComponent() {
   const nav = [
     { to: "/", label: "Home page" },
     { to: "/add", label: "Upload PO" },
+    { to: "/status", label: "Invoices/PO status" },
     { to: "/search", label: "Search / Retrieve PO" },
   ] as const;
 

@@ -177,3 +177,13 @@
   .data-table td, .data-table th { white-space: normal; padding: 4px 6px; font-size: 10px; }
   body { background: white; }
 }
+
+@layer components {
+  .suggestion-list { @apply absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-md; }
+  .suggestion-item { @apply block w-full space-y-0.5 border-b border-border px-3 py-2 text-left text-sm hover:bg-muted focus:bg-muted focus:outline-none; }
+  .status-chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+  .status-chip-done { @apply bg-primary/10 text-primary; }
+  .status-chip-pending { @apply bg-muted text-muted-foreground; }
+  .check-row { @apply flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-3 text-sm font-medium text-heading hover:bg-muted; }
+  .manual-panel { @apply rounded-xl border border-primary/30 bg-primary/5 p-5; }
+}

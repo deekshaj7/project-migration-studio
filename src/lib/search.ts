@@ -144,3 +144,23 @@ export function totalsByCurrency(pos: PurchaseOrder[]) {
   }
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 }
+
+export type PoSuggestion = SearchSuggestion & { po: PurchaseOrder };
+
+/** One suggestion per PO and matching value, so choosing one opens exactly that PO. Prefix matches first. */
+export function poSuggestions(rows: PurchaseOrder[], query: string, limit = 40): PoSuggestion[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const seen = new Set<string>();
+  const out: PoSuggestion[] = [];
+  for (const po of rows) for (const entry of searchValues(po)) {
+    if (!has(entry.value, q)) continue;
+    const key = `${po.id}:${entry.field}:${entry.value.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...entry, po });
+  }
+  return out.sort((a, b) =>
+    Number(b.value.toLowerCase().startsWith(q)) - Number(a.value.toLowerCase().startsWith(q)) ||
+    a.value.localeCompare(b.value) || a.po.po_number.localeCompare(b.po.po_number)).slice(0, limit);
+}

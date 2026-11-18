@@ -4,13 +4,16 @@
 - [x] Provide genuine Excel, PDF, Word and CSV filtered exports; downloaded and validated each format
 - [x] Verify PDF preview/download with the user's newly uploaded real PDF, keeping it intact
 - [x] Verify combined people search, reports and phone layout; 16 automated tests passed
-- [ ] Fresh automated extraction end-to-end check: blocked by exhausted workspace AI credits; the real PDF retry displayed the credit error and saved nothing
+- [x] Fresh automated extraction end-to-end check: verified after migration (sample PDFs read and saved)
 - [x] Remove dashboard review count; collect separate requester names before extraction; make extracted details read-only without line editing; 19 tests passed and desktop/phone upload checked
 - [x] Rename Dashboard to Home page and keep Upload/Search navigation only in the header
 - [x] Remove uploader name entry and its required validation
 - [x] Add live universal partial search and available-value suggestions alongside existing filters; 25 tests passed and real saved PO/part/supplier searches verified on desktop and phone without runtime errors
-- [ ] Open a specific PO from search suggestions and show its requester details
-- [ ] Add Invoices/PO status with shared search, three checkboxes, saved comment history and grouped POs
-- [ ] Verify search selection, saved status/comments and phone layout
+- [x] Open a specific PO from search suggestions and show its requester details
+- [x] Add Invoices/PO status with shared search, three checkboxes, saved comment history and grouped POs
+- [x] Verify search selection, saved status/comments and phone layout
 - [x] Migrate app from uploaded archive into this project (pages, AI extraction, PDF storage, search, reports)
 - [ ] Import existing PO records and PDFs: waiting on exports from the old project
+- [x] Project/WBS code, PO requester and on-behalf-of typed manually before saving (not read from PDF); fix unable to type/save on review
+- [x] Search suggestions per PO for part no/description/supplier/HSN etc.; selecting opens that PO; show raised by / on behalf of everywhere
+- [x] New "Invoices/PO status" page: PO search+filters, checklist (Materials received, Invoice submitted, GRN closed), saved comment history, sections incl. Pending

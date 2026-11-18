@@ -14,14 +14,11 @@ const nullableNum = { type: ["number", "null"] } as const;
 const schema = {
   type: "object",
   additionalProperties: false,
-  required: ["po_number", "po_date", "supplier_name", "project_code", "raised_by", "on_behalf_of", "currency", "supplier_details", "grand_total", "line_items", "uncertain_fields", "document_readable", "notes"],
+  required: ["po_number", "po_date", "supplier_name", "currency", "supplier_details", "grand_total", "line_items", "uncertain_fields", "document_readable", "notes"],
   properties: {
     po_number: nullableStr,
     po_date: { type: ["string", "null"], description: "ISO date YYYY-MM-DD" },
     supplier_name: nullableStr,
-    project_code: { type: ["string", "null"], description: "Project code or WBS code" },
-    raised_by: { type: ["string", "null"], description: "Person who created or raised the PO in COUPA, only if explicitly printed" },
-    on_behalf_of: { type: ["string", "null"], description: "Person the PO was raised for / requisitioner, only if explicitly printed" },
     currency: { type: ["string", "null"], description: "ISO currency code like INR, USD, EUR if stated or clearly implied by a symbol" },
     supplier_details: { type: ["string", "null"], description: "Supplier address, GSTIN, contact, as printed" },
     grand_total: nullableNum,
@@ -57,9 +54,6 @@ export type ExtractedPO = {
   po_number: string | null;
   po_date: string | null;
   supplier_name: string | null;
-  project_code: string | null;
-  raised_by: string | null;
-  on_behalf_of: string | null;
   currency: string | null;
   supplier_details: string | null;
   grand_total: number | null;
@@ -83,10 +77,6 @@ Extract ONLY what is actually printed in the document. Never guess or invent val
 - po_number: the PO / order number.
 - po_date: the PO date, converted to YYYY-MM-DD.
 - supplier_name: the supplier / vendor company (not the buyer).
-- project_code: a project code or WBS code if printed, else null.
-- raised_by: the person who actually created / raised the PO in COUPA, if printed.
-- on_behalf_of: the person for whom the PO was raised / who requested the purchase, if printed.
-- These are distinct fields. Never copy one into the other or infer either from the portal uploader. If only a requisitioner is printed, use on_behalf_of and leave raised_by null.
 - line_items: one entry per ordered part/item row. Numbers without currency symbols or thousands separators.
 - The PDF may be a scan or photo: read the page images carefully (OCR) if there is no selectable text.
 - grand_total: the overall PO total if printed.

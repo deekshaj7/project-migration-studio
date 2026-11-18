@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      po_comments: {
+        Row: {
+          author: string | null
+          body: string
+          created_at: string
+          id: string
+          purchase_order_id: string
+        }
+        Insert: {
+          author?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          purchase_order_id: string
+        }
+        Update: {
+          author?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          purchase_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "po_comments_purchase_order_id_fkey"
+            columns: ["purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       po_line_items: {
         Row: {
           created_at: string
@@ -62,6 +94,50 @@ export type Database = {
             foreignKeyName: "po_line_items_purchase_order_id_fkey"
             columns: ["purchase_order_id"]
             isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      po_status: {
+        Row: {
+          grn_closed: boolean
+          grn_closed_at: string | null
+          invoice_submitted: boolean
+          invoice_submitted_at: string | null
+          materials_received: boolean
+          materials_received_at: string | null
+          purchase_order_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          grn_closed?: boolean
+          grn_closed_at?: string | null
+          invoice_submitted?: boolean
+          invoice_submitted_at?: string | null
+          materials_received?: boolean
+          materials_received_at?: string | null
+          purchase_order_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          grn_closed?: boolean
+          grn_closed_at?: string | null
+          invoice_submitted?: boolean
+          invoice_submitted_at?: string | null
+          materials_received?: boolean
+          materials_received_at?: string | null
+          purchase_order_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "po_status_purchase_order_id_fkey"
+            columns: ["purchase_order_id"]
+            isOneToOne: true
             referencedRelation: "purchase_orders"
             referencedColumns: ["id"]
           },

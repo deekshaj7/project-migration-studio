@@ -37,6 +37,8 @@ use the editor.
 - POs and line items save together through the create_po_with_items database function so a PO is never stored without its parts.
 - PDF previews use client-loaded PDF.js canvases fed by signed-URL bytes (not native frames) to avoid sandboxed PDF-plugin limits; downloads use validated PDF blobs.
 - PO list reads paginate through every database page before filtering/exporting so row limits cannot truncate reports.
-- Upload person metadata resolves in src/lib/upload-people.ts per person with PDF fallback, so requester, beneficiary and uploader never conflate.
+- Project code, PO requester and on-behalf-of are typed by the uploader (src/lib/upload-people.ts), never read from the PDF, because printed contact/ship-to names are unreliable.
+- Search box + filters live in src/components/po-search-controls.tsx and are shared by Search and Invoices/PO status; suggestions are per PO so choosing one opens that PO.
+- PO checklist/comments live in src/lib/status.ts + po-status-panel.tsx; tick timestamps are set by a database trigger, and section grouping is groupByStatus (tested).
 - App was migrated from an external archive; migration status is tracked in .lovable/migrate-external-project/ledger.json.
 <!-- AGENT-MEMORY:END -->

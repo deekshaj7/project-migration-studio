@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { PoDocumentActions } from "@/components/po-document-actions";
+import { PoStatusPanel } from "@/components/po-status-panel";
 import { fmtDate, fmtDateTime, fmtMoney, getPurchaseOrder } from "@/lib/po";
 
 export const Route = createFileRoute("/po/$id")({
@@ -42,7 +43,10 @@ function PODetails() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">PO {po.po_number}</h1>
+        <div>
+          <h1 className="page-title">PO {po.po_number}</h1>
+          <p className="mt-1 text-sm text-heading">Raised by <span className="font-semibold">{po.raised_by || "—"}</span> · On behalf of <span className="font-semibold">{po.on_behalf_of || "—"}</span></p>
+        </div>
         {back}
       </div>
       <div className="card-panel">
@@ -71,6 +75,7 @@ function PODetails() {
           </table>
         </div>
       )}
+      <PoStatusPanel po={po} showPoLink={false} />
       <div className="card-panel">
         <h2 className="mb-3 text-lg font-semibold text-heading">Original Document</h2>
         {po.pdf_path ? (
