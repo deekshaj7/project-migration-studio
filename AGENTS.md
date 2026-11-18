@@ -28,3 +28,15 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+<!-- AGENT-MEMORY:BEGIN -->
+- PO data access and file storage live in src/lib/po.ts; `fileStorage` is isolated so OneDrive can replace it later.
+- No sign-in yet: purchase_orders, po_line_items and the private po-documents bucket allow public read/insert only; PDFs open via short-lived signed links.
+- PO extraction runs server-only in src/lib/extract.functions.ts (AI Gateway call with the PDF attached, reads scanned pages); never move it to the browser.
+- Search/filter logic lives in src/lib/search.ts (AND of conditions) and report formats in src/lib/export.ts; both use the full matching set, not visible rows.
+- POs and line items save together through the create_po_with_items database function so a PO is never stored without its parts.
+- PDF previews use client-loaded PDF.js canvases fed by signed-URL bytes (not native frames) to avoid sandboxed PDF-plugin limits; downloads use validated PDF blobs.
+- PO list reads paginate through every database page before filtering/exporting so row limits cannot truncate reports.
+- Upload person metadata resolves in src/lib/upload-people.ts per person with PDF fallback, so requester, beneficiary and uploader never conflate.
+- App was migrated from an external archive; migration status is tracked in .lovable/migrate-external-project/ledger.json.
+<!-- AGENT-MEMORY:END -->
