@@ -64,8 +64,8 @@ function Dashboard() {
           <p className="text-sm text-muted-foreground">Upload your first supplier PO to get started.</p>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <section className="space-y-3 lg:col-span-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <section className="min-w-0 space-y-3 lg:col-span-2">
             <h2 className="text-lg font-semibold text-heading">Recent PO Activity</h2>
             <div className="table-wrap"><table className="data-table">
               <thead><tr><th>PO Number</th><th>PO Date</th><th>Supplier</th><th>Project Code</th><th>Raised By</th></tr></thead>

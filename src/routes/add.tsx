@@ -197,8 +197,8 @@ function UploadPO() {
       )}
       {aiNote && <div className="flex items-start gap-2 rounded-md border border-border bg-muted p-3 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 text-destructive" />{aiNote}</div>}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-6">
           <section className="card-panel">
             <h2 className="mb-4 text-lg font-semibold text-heading">Purchase Order</h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -255,7 +255,7 @@ function UploadPO() {
           </div>
         </div>
 
-        <section className="card-panel lg:sticky lg:top-4 lg:self-start">
+        <section className="card-panel min-w-0 lg:sticky lg:top-4 lg:self-start">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-heading">Uploaded PDF</h2>
             {pdfUrl && <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">Open in new tab</a>}
