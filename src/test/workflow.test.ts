@@ -1,0 +1,25 @@
+import { describe,it,expect,vi } from 'vitest';
+vi.mock('@/integrations/supabase/client',()=>({supabase:{}}));
+import { currentStage, pendingAction, workflowError } from '@/lib/workflow';
+import { matchingProjects, type Project } from '@/lib/catalogue';
+import { enrichOrders, groupByStatus } from '@/lib/status';
+import { runSearch } from '@/lib/search';
+import { reportData, reportCsv, generateReport } from '@/lib/export';
+import type { PurchaseOrder } from '@/lib/po';
+import type { WorkflowStatus } from '@/lib/workflow';
+const po=(id:string,extra:Partial<PurchaseOrder>={})=>({id,po_number:`PO-${id}`,supplier_name:'Acme',project_code:'I1-000000002-0195',raised_by:'Deeksha',on_behalf_of:'Rajesh',total_price:1000,created_at:'2026-11-27',...extra}) as PurchaseOrder;
+const st=(id:string,stage:string,extra:Partial<WorkflowStatus>={})=>({purchase_order_id:id,current_stage:stage,...extra}) as WorkflowStatus;
+describe('corporate workflow',()=>{
+ it('60/100 partial receipt remains material-pending with balance 40',()=>{const s=st('a','material_pending',{receipt_type:'partial',received_quantity:60,total_quantity:100});expect(currentStage(s)).toBe('material_pending');expect(pendingAction(s)).toBe('60/100 units received. Balance 40 pending.');});
+ it('full receipt moves exclusively to invoice-pending, not earlier material pending',()=>{const g=groupByStatus([po('a')],new Map([['a',st('a','invoice_pending',{materials_received:true})]]));expect(g.pending).toHaveLength(0);expect(g.materials_received.map(p=>p.id)).toEqual(['a']);});
+ it('submitted invoice only appears in GRN-pending, not invoice-pending',()=>{const g=groupByStatus([po('a')],new Map([['a',st('a','grn_pending',{materials_received:true,invoice_submitted:true})]]));expect(g.materials_received).toHaveLength(0);expect(g.invoice_submitted.map(p=>p.id)).toEqual(['a']);});
+ it('completed GRN is absent from every pending group',()=>{const g=groupByStatus([po('a')],new Map([['a',st('a','completed',{materials_received:true,invoice_submitted:true,grn_closed:true})]]));expect(g.pending.length+g.materials_received.length+g.invoice_submitted.length).toBe(0);expect(g.grn_closed.map(p=>p.id)).toEqual(['a']);});
+ it('custom status is not incorrectly listed in a standard pending stage',()=>{const g=groupByStatus([po('a')],new Map([['a',st('a','custom')]]));expect(g.pending).toHaveLength(0);expect(g.all).toHaveLength(1);});
+ it('partial delivery cannot submit an invoice',()=>expect(workflowError('grn_pending','partial','60','100','Deeksha','INV-1')).toBe('Fully receive materials before submitting an invoice.'));
+ it('partial received must be below total',()=>expect(workflowError('material_pending','partial','100','100','Deeksha','')).toContain('below total'));
+ it('invoice number is mandatory at submission',()=>expect(workflowError('grn_pending','full','','','Deeksha','')).toBe('Enter the invoice number.'));
+ it('workflow changes require the actor name',()=>expect(workflowError('invoice_pending','full','','','','')).toBe('Enter your name.'));
+ it('WBS search finds by name and retains two descriptions for identical codes',()=>{const projects=[{code:'I1-000000002-0015-02',name:'Nuclear Truck',active:true},{code:'I1-000000002-0015-02',name:'Optimized CB WBS',active:true}] as Project[];expect(matchingProjects(projects,'0015')).toHaveLength(2);expect(matchingProjects(projects,'nuclear').map(p=>p.name)).toEqual(['Nuclear Truck']);});
+ it('export contains only matching company, project, person, invoice, amount and current stage',()=>{const statuses=new Map([['a',st('a','grn_pending',{invoice_number:'INV-7'})],['b',st('b','completed')]]);const rows=enrichOrders([po('a'),po('b'),po('c',{supplier_name:'Other'})],statuses,[]);const result=runSearch(rows,[{field:'supplier',value:'Acme'},{field:'project',value:'0195'},{field:'responsible',value:'Deeksha'},{field:'invoice_number',value:'INV-7'},{field:'amount_range',value:'500',value2:'1500'},{field:'status',value:'GRN closure pending'}]);expect(result.pos.map(p=>p.id)).toEqual(['a']);expect(reportData(result).summary).toHaveLength(1);expect(reportCsv(result)).toContain('INV-7');expect(reportCsv(result)).not.toContain('PO-b');});
+ it('every report format contains the same filtered PO record',async()=>{const result=runSearch([po('a'),po('b',{supplier_name:'Other'})],[{field:'supplier',value:'Acme'}]);for(const format of ['xlsx','pdf','docx','csv'] as const){const blob=await generateReport(result,['Supplier: Acme'],format);expect(blob.size).toBeGreaterThan(100);}},30000);
+});

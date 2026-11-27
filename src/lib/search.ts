@@ -2,7 +2,7 @@ import type { LineItem, PurchaseOrder } from "@/lib/po";
 
 export type Field =
   | "po_number" | "supplier" | "part_number" | "part_description" | "project" | "raised_by"
-  | "on_behalf_of" | "month" | "year" | "date_range" | "hsn";
+  | "on_behalf_of" | "month" | "year" | "date_range" | "hsn" | "amount_range" | "invoice_number" | "status" | "responsible";
 
 export const FIELDS: { value: Field; label: string }[] = [
   { value: "po_number", label: "PO Number" },
@@ -16,6 +16,10 @@ export const FIELDS: { value: Field; label: string }[] = [
   { value: "year", label: "PO Raised Year" },
   { value: "date_range", label: "PO Raised Date / Range" },
   { value: "hsn", label: "HSN Code" },
+  { value: "amount_range", label: "PO Amount Range" },
+  { value: "invoice_number", label: "Invoice Number" },
+  { value: "status", label: "Current Status" },
+  { value: "responsible", label: "Responsible Person" },
 ];
 
 /** month: value = "MM", value2 = "YYYY" (optional). date_range: value = from, value2 = to (YYYY-MM-DD, either optional). */
@@ -52,7 +56,11 @@ function poMatches(c: Condition, po: PurchaseOrder) {
   switch (c.field) {
     case "po_number": return has(po.po_number, c.value);
     case "supplier": return has(po.supplier_name, c.value);
-    case "project": return has(po.project_code, c.value);
+    case "project": return has(po.project_code, c.value) || has(po.project_name, c.value);
+    case "invoice_number": return has(po.invoice_number,c.value);
+    case "status": return has(po.workflow_status,c.value);
+    case "responsible": return has(po.responsible_person||po.raised_by,c.value);
+    case "amount_range": return po.total_price != null && (!c.value || po.total_price >= Number(c.value)) && (!c.value2 || po.total_price <= Number(c.value2));
     case "raised_by": return has(po.raised_by, c.value);
     case "on_behalf_of": return has(po.on_behalf_of, c.value);
     case "year": return d.slice(0, 4) === c.value.trim();
@@ -93,7 +101,8 @@ export type SearchSuggestion = { field: Field; label: string; value: string };
 function searchValues(po: PurchaseOrder): SearchSuggestion[] {
   const values: { field: Field; value: string | null | undefined }[] = [
     { field: "po_number", value: po.po_number }, { field: "supplier", value: po.supplier_name },
-    { field: "project", value: po.project_code }, { field: "raised_by", value: po.raised_by },
+    { field: "project", value: po.project_code }, { field: "project", value: po.project_name },
+    {field:"invoice_number",value:po.invoice_number},{field:"status",value:po.workflow_status},{field:"responsible",value:po.responsible_person}, { field: "raised_by", value: po.raised_by },
     { field: "on_behalf_of", value: po.on_behalf_of }, { field: "date_range", value: po.po_date },
     ...itemsOf(po).flatMap((item) => [
       { field: "part_number" as const, value: item.part_number },
@@ -129,7 +138,7 @@ export function describeConditions(conditions: Condition[], monthLabels: string[
   return conditions.filter(isActive).map((c) => {
     const label = FIELDS.find((f) => f.value === c.field)?.label ?? c.field;
     if (c.field === "month") return `${label}: ${[c.value ? monthLabels[Number(c.value) - 1] : "", c.value2 ?? ""].join(" ").trim()}`;
-    if (c.field === "date_range") return `${label}: ${c.value || "…"} to ${c.value2 || "…"}`;
+    if (c.field === "date_range" || c.field === "amount_range") return `${label}: ${c.value || "…"} to ${c.value2 || "…"}`;
     return `${label}: ${c.value}`;
   });
 }

@@ -2,11 +2,11 @@ import { itemCount } from "@/lib/po";
 import type { SearchResult } from "@/lib/search";
 
 export type ExportFormat = "xlsx" | "pdf" | "docx" | "csv";
-export const SUMMARY_HEADERS = ["PO Number", "PO Date", "Supplier", "Project Code", "Raised By", "On Behalf Of", "Uploaded By", "Number of Line Items", "Total PO Value", "Currency"];
+export const SUMMARY_HEADERS = ["PO Number", "PO Date", "Supplier", "Project Code", "Raised By", "On Behalf Of", "Uploaded By", "Number of Line Items", "Total PO Value", "Currency", "Project Name", "Current Status", "Pending Action / Description", "Last Updated", "Responsible Person", "Invoice Number", "Receipt Type", "Received Quantity", "Total Quantity"];
 export const ITEM_HEADERS = ["PO Number", "PO Date", "Supplier", "Project Code", "Raised By", "On Behalf Of", "Part Number", "Part Description", "HSN Code", "Quantity", "Unit Price", "Total Price", "Currency"];
 export function reportData(result: SearchResult) {
   return {
-    summary: result.pos.map((p) => [p.po_number, p.po_date ?? "", p.supplier_name, p.project_code ?? "", p.raised_by ?? "", p.on_behalf_of ?? "", p.uploaded_by ?? "", itemCount(p), p.total_price ?? "", p.currency ?? ""]),
+    summary: result.pos.map((p) => [p.po_number, p.po_date ?? "", p.supplier_name, p.project_code ?? "", p.raised_by ?? "", p.on_behalf_of ?? "", p.uploaded_by ?? "", itemCount(p), p.total_price ?? "", p.currency ?? "", p.project_name ?? "", p.workflow_status ?? "Material receipt pending", p.pending_action ?? "PO uploaded. Material receipt pending.", p.workflow_updated_at ?? p.created_at ?? "", p.responsible_person ?? p.raised_by ?? "", p.invoice_number ?? "", p.receipt_type ?? "none", p.received_quantity ?? "", p.total_quantity ?? ""]),
     items: result.items.map(({ po: p, item: i }) => [p.po_number, p.po_date ?? "", p.supplier_name, p.project_code ?? "", p.raised_by ?? "", p.on_behalf_of ?? "", i.part_number ?? "", i.part_description ?? "", i.hsn_code ?? "", i.quantity ?? "", i.unit_price ?? "", i.total_price ?? "", p.currency ?? ""]),
   };
 }
@@ -38,7 +38,12 @@ export async function generateReport(result: SearchResult, filters: string[], fo
     for (const [name, headers, rows] of [["PO Summary", SUMMARY_HEADERS, data.summary], ["PO Line Items", ITEM_HEADERS, data.items]] as const) {
       const sheet = wb.addWorksheet(name);
       sheet.columns = headers.map((header) => ({ header, width: header.includes("Description") ? 40 : 22 }));
-      sheet.addRows(rows);
+      sheet.addRows(rows.map(row=>row.map((value,index)=>{
+        const heading=headers[index] || '';
+        if((heading==='PO Date'||heading==='Last Updated') && typeof value==='string' && value) { const date=new Date(value); return Number.isNaN(date.getTime())?value:date; }
+        return value;
+      })));
+      headers.forEach((heading,index)=>{const column=sheet.getColumn(index+1);if(heading==='PO Date')column.numFmt='dd mmm yyyy';if(heading==='Last Updated')column.numFmt='dd mmm yyyy hh:mm';if(['Total PO Value','Unit Price','Total Price'].includes(heading))column.numFmt='#,##0.00';});
       sheet.getRow(1).font = { bold: true };
       sheet.views = [{ state: "frozen", ySplit: 1 }];
       sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };

@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Download } from "lucide-react";
 import { fmtDate, fmtMoney, listPurchaseOrders } from "@/lib/po";
 import { exportReport, type ExportFormat } from "@/lib/export";
+import { useMemo } from "react";
+import { enrichOrders, listStatuses, listCustomStatuses } from "@/lib/status";
 import { PoDocumentActions } from "@/components/po-document-actions";
 import { PoSearchControls, usePoSearch } from "@/components/po-search-controls";
 import { Button } from "@/components/ui/button";
@@ -28,7 +30,10 @@ export const Route = createFileRoute("/search")({
 function SearchPage() {
   const navigate = useNavigate();
   const { data = [], isLoading, error } = useQuery({ queryKey: ["pos"], queryFn: listPurchaseOrders });
-  const search = usePoSearch(data);
+  const {data: statuses=new Map(), isLoading: loadingStatuses, error: statusError}=useQuery({queryKey:["po-status"],queryFn:listStatuses});
+  const {data: customs=[]}=useQuery({queryKey:["custom-statuses"],queryFn:listCustomStatuses});
+  const enriched=useMemo(()=>enrichOrders(data,statuses,customs),[data,statuses,customs]);
+  const search = usePoSearch(enriched);
   const { result, summary } = search;
   const [exporting, setExporting] = useState(false);
 
@@ -53,7 +58,7 @@ function SearchPage() {
         </div>
         <div className="flex gap-2 no-print">
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button disabled={exporting || isLoading || !result.pos.length}><Download /> {exporting ? "Exporting…" : "EXPORT"}</Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button disabled={exporting || isLoading || loadingStatuses || !!error || !!statusError || !result.pos.length}><Download /> {exporting ? "Exporting…" : "EXPORT"}</Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {([ ["xlsx", "Excel (.xlsx)"], ["pdf", "PDF (.pdf)"], ["docx", "Word (.docx)"], ["csv", "CSV (.csv)"] ] as const).map(([format, label]) => <DropdownMenuItem key={format} onSelect={() => void onExport(format)}>{label}</DropdownMenuItem>)}
             </DropdownMenuContent>
@@ -71,7 +76,7 @@ function SearchPage() {
               <thead><tr><th>Part Number</th><th>Description</th><th>HSN</th><th className="text-right">Qty</th><th className="text-right">Unit Price</th><th>PO Number</th><th>PO Date</th><th>Supplier</th><th>Project</th><th>Raised By</th><th>On Behalf Of</th><th className="no-print"></th></tr></thead>
               <tbody>
                 {result.items.map(({ po, item }) => (
-                  <tr key={item.id}>
+                  <tr key={item.id} className="cursor-pointer" onClick={e=>{if(!(e.target as HTMLElement).closest("a,button,input")) navigate({to:"/po/$id",params:{id:po.id}});}}> 
                     <td className="font-medium text-heading">{item.part_number || "—"}</td>
                     <td className="max-w-xs whitespace-normal">{item.part_description || "—"}</td>
                     <td>{item.hsn_code || "—"}</td>
@@ -95,15 +100,15 @@ function SearchPage() {
             <p className="p-8 text-center text-muted-foreground">{data.length ? "No purchase orders match these filters." : "No purchase orders have been uploaded yet."}</p>
           ) : (
             <table className="data-table">
-              <thead><tr><th>PO Number</th><th>PO Raised Date</th><th>Supplier</th><th>Project Code</th><th className="text-right">Line Items</th><th className="text-right">Total PO Value</th><th>Raised By</th><th>On Behalf Of</th><th>Uploaded By</th><th className="no-print"></th></tr></thead>
+              <thead><tr><th>PO Number</th><th>PO Raised Date</th><th>Supplier</th><th>Project Code</th><th className="text-right">Line Items</th><th className="text-right">Total PO Value</th><th>Raised By</th><th>On Behalf Of</th><th>Uploaded By</th><th>Current Status</th><th className="no-print"></th></tr></thead>
               <tbody>
                 {result.pos.map((p) => (
-                  <tr key={p.id}>
-                    <td className="font-medium text-heading">{p.po_number}</td>
+                  <tr key={p.id} className="cursor-pointer" onClick={e=>{if(!(e.target as HTMLElement).closest("a,button,input")) navigate({to:"/po/$id",params:{id:p.id}});}}> 
+                    <td><Link to="/po/$id" params={{id:p.id}} className="font-medium text-primary hover:underline">{p.po_number}</Link></td>
                     <td>{fmtDate(p.po_date)}</td><td>{p.supplier_name}</td><td>{p.project_code}</td>
                     <td className="text-right">{p.po_line_items?.length ?? 0}</td>
                     <td className="text-right">{p.currency ? `${p.currency} ` : ""}{fmtMoney(p.total_price)}</td>
-                    <td>{p.raised_by || "—"}</td><td>{p.on_behalf_of || "—"}</td><td>{p.uploaded_by || "—"}</td>
+                    <td>{p.raised_by || "—"}</td><td>{p.on_behalf_of || "—"}</td><td>{p.uploaded_by || "—"}</td><td>{p.workflow_status}</td>
                     <td className="space-x-2 whitespace-nowrap no-print">
                       <Link to="/po/$id" params={{ id: p.id }} className="btn btn-outline btn-sm">View Details</Link>
                       <PoDocumentActions po={p} />

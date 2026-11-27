@@ -7,6 +7,7 @@ import { AlertTriangle, Loader2, Upload } from "lucide-react";
 import { extractPoFromPdf, type ExtractedPO } from "@/lib/extract.functions";
 import { manualDetailErrors, uploadPeople } from "@/lib/upload-people";
 import { Button } from "@/components/ui/button";
+import { ProjectPicker } from "@/components/project-picker";
 import { PdfPreview } from "@/components/pdf-preview";
 import { findPurchaseOrderByNumber, saveExtractedPurchaseOrder, type DraftLineItem, type DraftPO } from "@/lib/po";
 
@@ -43,6 +44,7 @@ function UploadPO() {
 
   const [file, setFile] = useState<File | null>(null);
   const [projectCode, setProjectCode] = useState("");
+  const [projectName, setProjectName] = useState("");
   const [requester, setRequester] = useState("");
   const [onBehalfOf, setOnBehalfOf] = useState("");
   const [step, setStep] = useState<"select" | "extracting" | "review">("select");
@@ -125,7 +127,7 @@ function UploadPO() {
       setDuplicate(null);
       const cleanItems = items.filter((i) => Object.values(i).some((v) => v.trim()));
       await saveExtractedPurchaseOrder(
-        { ...po, ...people, po_number: po.po_number.trim(), supplier_name: po.supplier_name.trim(), review_fields: [...uncertain] },
+        { ...po, ...people, project_name: projectName, po_number: po.po_number.trim(), supplier_name: po.supplier_name.trim(), review_fields: [...uncertain] },
         cleanItems, file,
       );
       await qc.invalidateQueries({ queryKey: ["pos"] });
@@ -153,8 +155,7 @@ function UploadPO() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-heading" htmlFor="project-code">Project / WBS Code *</label>
-            <input id="project-code" className="field" value={projectCode} maxLength={100} disabled={step === "extracting"}
-              onChange={(e) => setProjectCode(e.target.value)} />
+            <ProjectPicker value={projectCode} name={projectName} disabled={step === "extracting"} onChange={(code, name) => { setProjectCode(code); setProjectName(name); }} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-heading" htmlFor="requester">PO requester (raised by) *</label>
@@ -212,7 +213,7 @@ function UploadPO() {
             <p className="mb-4 text-sm text-muted-foreground">Typed by you — not read from the PDF.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <F label="Project / WBS Code *" error={errors.project_code}>
-                <input id="review-project-code" aria-label="Project / WBS Code" className="field" maxLength={100} value={projectCode} onChange={(e) => setProjectCode(e.target.value)} />
+                <ProjectPicker value={projectCode} name={projectName} onChange={(code, name) => { setProjectCode(code); setProjectName(name); }} />
               </F>
               <F label="PO requester (raised by) *" error={errors.raised_by}>
                 <input id="review-requester" aria-label="PO requester (raised by)" className="field" maxLength={120} value={requester} onChange={(e) => setRequester(e.target.value)} />

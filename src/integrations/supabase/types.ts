@@ -46,6 +46,30 @@ export type Database = {
           },
         ]
       }
+      po_custom_statuses: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string
+          id: string
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       po_line_items: {
         Row: {
           created_at: string
@@ -99,45 +123,162 @@ export type Database = {
           },
         ]
       }
+      po_projects: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       po_status: {
         Row: {
+          current_stage: string
+          custom_status_id: string | null
           grn_closed: boolean
           grn_closed_at: string | null
+          invoice_date: string | null
+          invoice_filename: string | null
+          invoice_number: string | null
+          invoice_pdf_path: string | null
           invoice_submitted: boolean
           invoice_submitted_at: string | null
           materials_received: boolean
           materials_received_at: string | null
           purchase_order_id: string
+          receipt_date: string | null
+          receipt_type: string
+          receipt_unit: string | null
+          received_quantity: number | null
+          remark: string | null
+          total_quantity: number | null
           updated_at: string
           updated_by: string | null
+          version: number
         }
         Insert: {
+          current_stage?: string
+          custom_status_id?: string | null
           grn_closed?: boolean
           grn_closed_at?: string | null
+          invoice_date?: string | null
+          invoice_filename?: string | null
+          invoice_number?: string | null
+          invoice_pdf_path?: string | null
           invoice_submitted?: boolean
           invoice_submitted_at?: string | null
           materials_received?: boolean
           materials_received_at?: string | null
           purchase_order_id: string
+          receipt_date?: string | null
+          receipt_type?: string
+          receipt_unit?: string | null
+          received_quantity?: number | null
+          remark?: string | null
+          total_quantity?: number | null
           updated_at?: string
           updated_by?: string | null
+          version?: number
         }
         Update: {
+          current_stage?: string
+          custom_status_id?: string | null
           grn_closed?: boolean
           grn_closed_at?: string | null
+          invoice_date?: string | null
+          invoice_filename?: string | null
+          invoice_number?: string | null
+          invoice_pdf_path?: string | null
           invoice_submitted?: boolean
           invoice_submitted_at?: string | null
           materials_received?: boolean
           materials_received_at?: string | null
           purchase_order_id?: string
+          receipt_date?: string | null
+          receipt_type?: string
+          receipt_unit?: string | null
+          received_quantity?: number | null
+          remark?: string | null
+          total_quantity?: number | null
           updated_at?: string
           updated_by?: string | null
+          version?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "po_status_custom_status_id_fkey"
+            columns: ["custom_status_id"]
+            isOneToOne: false
+            referencedRelation: "po_custom_statuses"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "po_status_purchase_order_id_fkey"
             columns: ["purchase_order_id"]
             isOneToOne: true
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      po_status_history: {
+        Row: {
+          actor: string | null
+          actor_user_id: string | null
+          created_at: string
+          current_stage: string
+          event_name: string
+          id: string
+          previous_stage: string | null
+          purchase_order_id: string
+          remark: string | null
+          snapshot: Json
+        }
+        Insert: {
+          actor?: string | null
+          actor_user_id?: string | null
+          created_at?: string
+          current_stage: string
+          event_name: string
+          id?: string
+          previous_stage?: string | null
+          purchase_order_id: string
+          remark?: string | null
+          snapshot?: Json
+        }
+        Update: {
+          actor?: string | null
+          actor_user_id?: string | null
+          created_at?: string
+          current_stage?: string
+          event_name?: string
+          id?: string
+          previous_stage?: string | null
+          purchase_order_id?: string
+          remark?: string | null
+          snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "po_status_history_purchase_order_id_fkey"
+            columns: ["purchase_order_id"]
+            isOneToOne: false
             referencedRelation: "purchase_orders"
             referencedColumns: ["id"]
           },
@@ -158,6 +299,7 @@ export type Database = {
           po_date: string | null
           po_number: string
           project_code: string
+          project_name: string | null
           quantity: number | null
           raised_by: string | null
           requestor: string | null
@@ -182,6 +324,7 @@ export type Database = {
           po_date?: string | null
           po_number: string
           project_code: string
+          project_name?: string | null
           quantity?: number | null
           raised_by?: string | null
           requestor?: string | null
@@ -206,6 +349,7 @@ export type Database = {
           po_date?: string | null
           po_number?: string
           project_code?: string
+          project_name?: string | null
           quantity?: number | null
           raised_by?: string | null
           requestor?: string | null
@@ -224,6 +368,10 @@ export type Database = {
     }
     Functions: {
       create_po_with_items: { Args: { items: Json; po: Json }; Returns: string }
+      update_po_workflow: {
+        Args: { p_expected_version: number; p_po_id: string; p_update: Json }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

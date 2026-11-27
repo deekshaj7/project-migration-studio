@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { MONTH_LABELS, fmtDate, type PurchaseOrder } from "@/lib/po";
 import { describeConditions, FIELDS, isActive, poSuggestions, runSearch, searchSuggestions, type Condition, type Field } from "@/lib/search";
@@ -7,12 +7,15 @@ import { Button } from "@/components/ui/button";
 const blank = (field: Field = "po_number"): Condition => ({ field, value: "", value2: "" });
 
 /** Shared state for the universal search box and the combined filters. */
-export function usePoSearch(data: PurchaseOrder[]) {
+export function usePoSearch(data: PurchaseOrder[], storageKey = "po-search") {
   const [query, setQuery] = useState("");
   const [applied, setApplied] = useState<Condition[]>([]);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => { try { const saved = sessionStorage.getItem(storageKey); if (saved) { const state = JSON.parse(saved); if (typeof state.query === 'string') setQuery(state.query); if (Array.isArray(state.applied)) setApplied(state.applied.filter((c: Condition) => FIELDS.some(f => f.value === c.field) && typeof c.value === 'string')); } } catch {} setRestored(true); }, [storageKey]);
+  useEffect(() => { if(restored) sessionStorage.setItem(storageKey,JSON.stringify({query,applied})); },[query,applied,restored,storageKey]);
   const result = useMemo(() => runSearch(data, applied, query), [data, applied, query]);
   const summary = [...(query.trim() ? [`Search: ${query.trim()}`] : []), ...describeConditions(applied, MONTH_LABELS)];
-  return { data, query, setQuery, applied, setApplied, result, summary };
+  return { data, restored, query, setQuery, applied, setApplied, result, summary };
 }
 export type PoSearch = ReturnType<typeof usePoSearch>;
 
@@ -21,6 +24,7 @@ export function PoSearchControls({ search, onPick }: { search: PoSearch; onPick:
   const { data, query, setQuery, applied, setApplied } = search;
   const [conds, setConds] = useState<Condition[]>([blank()]);
   const [open, setOpen] = useState(false);
+  useEffect(() => { if(search.restored) setConds(applied.length ? applied : [blank()]); }, [search.restored, applied]);
   const years = useMemo(() => [...new Set(data.map((r) => r.po_date?.slice(0, 4)).filter(Boolean) as string[])].sort().reverse(), [data]);
   const suggestions = useMemo(() => poSuggestions(runSearch(data, applied).pos, query), [data, applied, query]);
 
@@ -50,7 +54,7 @@ export function PoSearchControls({ search, onPick }: { search: PoSearch; onPick:
           <ul id="search-suggestions" role="listbox" aria-label="Matching purchase orders" className="suggestion-list">
             {suggestions.map((s, i) => (
               <li key={`${s.po.id}:${s.field}:${s.value}`} role="presentation">
-                <button id={`search-suggestion-${i}`} type="button" role="option" aria-selected={false} className="suggestion-item"
+                <Button variant="ghost" id={`search-suggestion-${i}`} type="button" role="option" aria-selected={false} className="suggestion-item h-auto whitespace-normal flex-col items-stretch"
                   onClick={() => { setOpen(false); onPick(s.po); }}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") { setOpen(false); focusInput(); }
@@ -70,7 +74,7 @@ export function PoSearchControls({ search, onPick }: { search: PoSearch; onPick:
                   <span className="block text-xs text-muted-foreground">
                     Raised by {s.po.raised_by || "—"} · On behalf of {s.po.on_behalf_of || "—"}
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
             {!suggestions.length && <li className="p-3 text-sm text-muted-foreground">No matching values</li>}
@@ -125,6 +129,7 @@ function ValueInput({ c, years, onChange, suggestions, suggestionId }: { c: Cond
       </select>
     );
   }
+  if(c.field === "amount_range") return <div className="flex flex-1 gap-2"><input aria-label="Minimum amount" className="field" type="number" min="0" step="any" placeholder="Minimum amount" value={c.value} onChange={e=>onChange({value:e.target.value})} /><input aria-label="Maximum amount" className="field" type="number" min="0" step="any" placeholder="Maximum amount" value={c.value2||''} onChange={e=>onChange({value2:e.target.value})} /></div>;
   if (c.field === "date_range") {
     return (
       <div className="flex flex-1 items-center gap-2">

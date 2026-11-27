@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
 export type LineItem = Tables<"po_line_items">;
-export type PurchaseOrder = Tables<"purchase_orders"> & { po_line_items?: LineItem[] };
+export type PurchaseOrder = Tables<"purchase_orders"> & { po_line_items?: LineItem[]; workflow_status?: string; pending_action?: string; invoice_number?: string; workflow_updated_at?: string; receipt_type?: string; received_quantity?: number | null; total_quantity?: number | null; responsible_person?: string };
 export type PurchaseOrderInsert = TablesInsert<"purchase_orders">;
 
 /* ---------- Database ---------- */
@@ -51,7 +51,7 @@ export type DraftPO = {
   po_number: string; po_date: string; supplier_name: string; project_code: string;
   raised_by: string; on_behalf_of: string; uploaded_by: string; total_price: string; notes: string;
   review_fields?: string[];
-  currency: string; supplier_details: string;
+  currency: string; supplier_details: string; project_name?: string;
 };
 
 /** Uploads the PDF, then saves the PO and its line items in one database transaction. */

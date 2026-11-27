@@ -18,8 +18,8 @@ describe("Invoices / PO status sections", () => {
   it("POs with nothing marked are Pending (including a saved all-unticked status)", () => {
     expect(ids(g.pending)).toEqual(["1", "5"]);
   });
-  it("Materials received lists every PO with that box ticked", () => {
-    expect(ids(g.materials_received)).toEqual(["2", "3"]);
+  it("Materials received contains only the invoice-pending stage", () => {
+    expect(ids(g.materials_received)).toEqual(["2"]);
   });
   it("Invoice submitted lists every PO with that box ticked", () => {
     expect(ids(g.invoice_submitted)).toEqual(["3"]);

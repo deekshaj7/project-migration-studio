@@ -1,0 +1,10 @@
+DO $migration$ DECLARE definition text; BEGIN
+ SELECT pg_get_functiondef('public.update_po_workflow(uuid,integer,jsonb)'::regprocedure) INTO definition;
+ definition:=replace(definition,'PERFORM 1 FROM public.purchase_orders WHERE id=p_po_id FOR UPDATE;', 'PERFORM pg_advisory_xact_lock(hashtextextended(p_po_id::text,0)); PERFORM 1 FROM public.purchase_orders WHERE id=p_po_id;'); EXECUTE definition;
+ SELECT pg_get_functiondef('public.create_po_with_items(jsonb,jsonb)'::regprocedure) INTO definition;
+ definition:=replace(definition,'BEGIN', E'BEGIN\n PERFORM pg_advisory_xact_lock(hashtextextended(lower(trim(po->>''po_number'')),1));\n IF EXISTS(SELECT 1 FROM public.purchase_orders WHERE lower(trim(po_number))=lower(trim(po->>''po_number''))) THEN RAISE EXCEPTION ''This PO number already exists''; END IF;\n IF length(trim(COALESCE(po->>''project_code'','''')))=0 OR length(trim(COALESCE(po->>''raised_by'','''')))=0 THEN RAISE EXCEPTION ''Project/WBS and requester are required''; END IF;');
+ definition:=replace(definition,'supplier_details, project_code,','supplier_details, project_name, project_code,');
+ definition:=replace(definition,$text$NULLIF(po->>'supplier_details',''), po->>'project_code'$text$, $text$NULLIF(po->>'supplier_details',''), NULLIF(po->>'project_name',''), po->>'project_code'$text$); EXECUTE definition;
+ SELECT pg_get_functiondef('public.po_status_stamp()'::regprocedure) INTO definition;
+ definition:=replace(definition,'BEGIN', E'BEGIN\n IF TG_OP=''INSERT'' AND NEW.current_stage IN (''grn_pending'',''completed'') THEN RAISE EXCEPTION ''Receive materials and submit the invoice in order''; END IF;\n IF TG_OP=''UPDATE'' AND NEW.current_stage=''grn_pending'' AND OLD.current_stage NOT IN (''invoice_pending'',''grn_pending'') THEN RAISE EXCEPTION ''Receive materials before submitting an invoice''; END IF;\n IF TG_OP=''UPDATE'' AND OLD.current_stage=''custom'' AND NEW.current_stage<>''custom'' THEN RAISE EXCEPTION ''Returning from a custom status requires administrator correction''; END IF;'); EXECUTE definition;
+END $migration$;

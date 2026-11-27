@@ -37,8 +37,10 @@ use the editor.
 - POs and line items save together through the create_po_with_items database function so a PO is never stored without its parts.
 - PDF previews use client-loaded PDF.js canvases fed by signed-URL bytes (not native frames) to avoid sandboxed PDF-plugin limits; downloads use validated PDF blobs.
 - PO list reads paginate through every database page before filtering/exporting so row limits cannot truncate reports.
-- Project code, PO requester and on-behalf-of are typed by the uploader (src/lib/upload-people.ts), never read from the PDF, because printed contact/ship-to names are unreliable.
+- Uploader-selected project code/name come from the persistent catalogue; requester and on-behalf-of are manually entered, never extracted, because PDF contacts are unreliable.
 - Search box + filters live in src/components/po-search-controls.tsx and are shared by Search and Invoices/PO status; suggestions are per PO so choosing one opens that PO.
-- PO checklist/comments live in src/lib/status.ts + po-status-panel.tsx; tick timestamps are set by a database trigger, and section grouping is groupByStatus (tested).
+- Workflow writes use version-checked update_po_workflow with advisory locks and validation/audit triggers; po_status holds one current stage, while immutable po_status_history preserves activity, to prevent conflicting transitions and lost history.
+- Workflow helpers and catalogue data access are separate browser-safe modules; enriched PO rows feed shared search and all report formats so displayed filters and exports agree.
+- Catalogue additions remain public under the existing no-sign-in model; editing/deactivation and backward corrections have no public grants, to avoid invented administrator privileges.
 - App was migrated from an external archive; migration status is tracked in .lovable/migrate-external-project/ledger.json.
 <!-- AGENT-MEMORY:END -->
