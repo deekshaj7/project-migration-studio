@@ -29,6 +29,13 @@
       "when": 1795757202727,
       "tag": "0003_workflow_atomicity_and_project_description",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796015535998,
+      "tag": "0004_workflow_update_trigger_fix",
+      "breakpoints": true
     }
   ]
 }

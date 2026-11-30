@@ -44,7 +44,7 @@ export function PoSearchControls({ search, onPick }: { search: PoSearch; onPick:
               onFocus={() => setOpen(true)}
               onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
               onKeyDown={(e) => {
-                if (e.key === "Escape" || e.key === "Enter") setOpen(false);
+                if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); setOpen(false); }
                 if (e.key === "ArrowDown") { e.preventDefault(); document.getElementById("search-suggestion-0")?.focus(); }
               }} />
           </div>

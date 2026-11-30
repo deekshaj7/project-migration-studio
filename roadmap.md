@@ -19,10 +19,10 @@
 - [x] New "Invoices/PO status" page: PO search+filters, checklist (Materials received, Invoice submitted, GRN closed), saved comment history, sections incl. Pending
 
 ## Corporate workflow upgrade
-- [ ] Persistent searchable WBS catalogue and duplicate protection
-- [ ] Exclusive workflow stages, partial/full receipts, invoice/GRN updates and immutable history
-- [ ] Persistent custom statuses and remarks
-- [ ] Status-aware filtered exports, amount/invoice filters and saved search state
-- [ ] Dashboard counts, clickable listings and enriched PO details
-- [ ] End-to-end workflow, export and mobile verification
+- [x] Persistent searchable WBS catalogue and duplicate protection
+- [x] Exclusive workflow stages, partial/full receipts, invoice/GRN updates and immutable history
+- [x] Persistent custom statuses and remarks
+- [x] Status-aware filtered exports, amount/invoice filters and saved search state
+- [x] Dashboard counts, clickable listings and enriched PO details
+- [x] End-to-end real PDF upload + extraction + save, partial/full receipt, invoice PDF, GRN, custom status and WBS persistence; all four filtered downloads validated; desktop/tablet/phone checked; test records removed
 - [x] Keep no sign-in as confirmed; administrator-only editing/deactivation/corrections unavailable by design
