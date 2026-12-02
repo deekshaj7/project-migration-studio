@@ -73,8 +73,9 @@ export async function listCustomStatuses(): Promise<CustomStatus[]> {
 }
 export async function addCustomStatus(name: string, description: string) {
   if(!name.trim()) throw new Error('Enter a status name.');
-  const {error}=await supabase.from('po_custom_statuses').insert({name:name.trim(),description:description.trim()});
+  const {data,error}=await supabase.from('po_custom_statuses').insert({name:name.trim(),description:description.trim()}).select().single();
   if(error) throw new Error(error.code==='23505'?'This status already exists.':error.message);
+  return data;
 }
 export async function listHistory(poId: string) {
   const rows: Tables<'po_status_history'>[]=[];
@@ -96,4 +97,10 @@ export async function updateWorkflow(poId: string, version: number, values: Reco
 }
 export function enrichOrders(pos: PurchaseOrder[], statuses: Map<string,PoStatus>, customs: CustomStatus[]): PurchaseOrder[] {
   return pos.map(po=>{const s=statuses.get(po.id);return {...po,workflow_status:stageLabel(s,customs),pending_action:pendingAction(s),invoice_number:s?.invoice_number||'',workflow_updated_at:s?.updated_at||po.created_at,receipt_type:s?.receipt_type||'none',received_quantity:s?.received_quantity??null,total_quantity:s?.total_quantity??null,responsible_person:s?.updated_by||po.raised_by||''};});
+}
+export async function correctStatus(poId: string, version: number, v: { stage: string; customId: string|null; invoice: string; by: string; remark: string }) {
+  if(!v.by.trim()) throw new Error('Enter your name.');
+  if(v.stage==='custom'&&!v.customId) throw new Error('Choose or add a custom status.');
+  const {error}=await supabase.rpc('correct_po_status',{p_po_id:poId,p_expected_version:version,p_stage:v.stage,p_custom_status_id:v.customId as string,p_invoice_number:v.invoice,p_updated_by:v.by,p_remark:v.remark});
+  if(error) throw new Error(error.message);
 }

@@ -22,6 +22,7 @@ export type Database = {
           id: string
           purchase_order_id: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           body: string
@@ -54,6 +55,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -85,6 +87,7 @@ export type Database = {
           unit: string | null
           unit_price: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hsn_code?: string | null
@@ -131,6 +134,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -172,6 +176,7 @@ export type Database = {
           updated_by: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           current_stage?: string
           custom_status_id?: string | null
@@ -248,8 +253,9 @@ export type Database = {
           previous_stage: string | null
           purchase_order_id: string
           remark: string | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           actor?: string | null
           actor_user_id?: string | null
@@ -260,7 +266,7 @@ export type Database = {
           previous_stage?: string | null
           purchase_order_id: string
           remark?: string | null
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
         }
         Update: {
           actor?: string | null
@@ -272,7 +278,7 @@ export type Database = {
           previous_stage?: string | null
           purchase_order_id?: string
           remark?: string | null
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -310,6 +316,7 @@ export type Database = {
           unit_price: number | null
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string | null
@@ -367,6 +374,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      correct_po_status: {
+        Args: {
+          p_custom_status_id: string
+          p_expected_version: number
+          p_invoice_number: string
+          p_po_id: string
+          p_remark: string
+          p_stage: string
+          p_updated_by: string
+        }
+        Returns: undefined
+      }
       create_po_with_items: { Args: { items: Json; po: Json }; Returns: string }
       update_po_workflow: {
         Args: { p_expected_version: number; p_po_id: string; p_update: Json }

@@ -7,7 +7,7 @@ export const STAGES = [
   { key: 'invoice_pending', label: 'Invoice submission pending', description: 'Material received. Invoice submission pending.' },
   { key: 'grn_pending', label: 'GRN closure pending', description: 'Invoice submitted. GRN closure pending.' },
   { key: 'completed', label: 'Completed', description: 'GRN closed. PO successfully completed.' },
-  { key: 'custom', label: 'Additional statuses', description: 'Additional action pending.' },
+  { key: 'custom', label: 'Others', description: 'Additional or custom status.' },
 ] as const;
 export type Stage = typeof STAGES[number]['key'];
 export function currentStage(s?: Partial<WorkflowStatus>): Stage {

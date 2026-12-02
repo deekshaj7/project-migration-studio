@@ -41,6 +41,6 @@ use the editor.
 - Search box + filters live in src/components/po-search-controls.tsx and are shared by Search and Invoices/PO status; suggestions are per PO so choosing one opens that PO.
 - Workflow writes use version-checked update_po_workflow with advisory locks and validation/audit triggers; po_status holds one current stage, while immutable po_status_history preserves activity, to prevent conflicting transitions and lost history.
 - Workflow helpers and catalogue data access are separate browser-safe modules; enriched PO rows feed shared search and all report formats so displayed filters and exports agree.
-- Catalogue additions remain public under the existing no-sign-in model; editing/deactivation and backward corrections have no public grants, to avoid invented administrator privileges.
+- Catalogue additions remain public; catalogue editing/deactivation has no public grants. Status corrections (any stage, incl. backward) go only through correct_po_status, which sets app.po_correction so the stamp trigger skips ordering checks and history logs "Status corrected".
 - App was migrated from an external archive; migration status is tracked in .lovable/migrate-external-project/ledger.json.
 <!-- AGENT-MEMORY:END -->
